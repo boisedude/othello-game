@@ -11,7 +11,6 @@ export const BOARD_SIZE = 8
 
 // External URLs
 export const ARCADE_URL = 'https://www.mcooper.com/arcade'
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://www.mcooper.com/api'
 
 // Statistics constants
 export const AI_CONFIG = {

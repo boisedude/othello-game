@@ -76,6 +76,7 @@ describe('othelloRules', () => {
     it('should leave all other cells empty', () => {
       const board = createInitialBoard()
       const mid = Math.floor(BOARD_SIZE / 2)
+      const others: Array<(typeof board)[number][number]> = []
 
       for (let row = 0; row < BOARD_SIZE; row++) {
         for (let col = 0; col < BOARD_SIZE; col++) {
@@ -85,11 +86,11 @@ describe('othelloRules', () => {
             (row === mid && col === mid - 1) ||
             (row === mid && col === mid)
 
-          if (!isCenterCell) {
-            expect(board[row][col]).toBeNull()
-          }
+          if (!isCenterCell) others.push(board[row][col])
         }
       }
+      expect(others).toHaveLength(60)
+      expect(others.every(cell => cell === null)).toBe(true)
     })
   })
 

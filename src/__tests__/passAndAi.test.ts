@@ -6,24 +6,23 @@ import { createEmptyBoard, makeMove, getValidMoves } from '@/lib/othelloRules'
 import { createInitialGameState } from '@/lib/gameStateHelper'
 import type { Board } from '@/types/othello.types'
 
-// aiClient uses import.meta (worker URL), which Jest does not compile. The mock answers
-// at once, or holds the answer until the test releases it.
+// aiClient starts a Worker, which jsdom does not have. The mock answers at once, or holds
+// the answer until the test releases it.
 const mockHeld: Array<() => void> = []
 const mockHold = { value: false }
-jest.mock('@/lib/aiClient', () => ({
-  requestAIMove: (...args: unknown[]) =>
-    new Promise(resolve => {
-      const { getAIMove } = jest.requireActual('@/lib/aiStrategies')
-      const move = getAIMove(...(args as Parameters<typeof getAIMove>))
-      if (mockHold.value) mockHeld.push(() => resolve(move))
-      else resolve(move)
-    }),
-  requestHint: (board: unknown) =>
-    Promise.resolve(
-      // Coop's fixed depth: fake timers freeze the clock a timed search watches
-      jest.requireActual('@/lib/aiStrategies').getAIMove(board, 1, 'medium')
-    ),
-}))
+vi.mock('@/lib/aiClient', async () => {
+  const { getAIMove } = await vi.importActual<typeof import('@/lib/aiStrategies')>('@/lib/aiStrategies')
+  return {
+    requestAIMove: (...args: Parameters<typeof getAIMove>) =>
+      new Promise(resolve => {
+        const move = getAIMove(...args)
+        if (mockHold.value) mockHeld.push(() => resolve(move))
+        else resolve(move)
+      }),
+    // Coop's fixed depth: fake timers freeze the clock a timed search watches
+    requestHint: (board: Parameters<typeof getAIMove>[0]) => Promise.resolve(getAIMove(board, 1, 'medium')),
+  }
+})
 
 function stateWith(board: Board, currentPlayer: 1 | 2) {
   const base = createInitialGameState('pvc', 'hard')
@@ -93,11 +92,11 @@ describe('passes and game end', () => {
 
 describe('AI scheduling under StrictMode', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     mockHold.value = false
     mockHeld.length = 0
   })
-  afterEach(() => jest.useRealTimers())
+  afterEach(() => vi.useRealTimers())
 
   it('the opponent still replies after effects are re-run', async () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => createElement(StrictMode, null, children)
@@ -106,7 +105,7 @@ describe('AI scheduling under StrictMode', () => {
     act(() => result.current.handlePlayerMove(first.row, first.col))
     for (let i = 0; i < 60; i++) {
       await act(async () => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
     }
     expect(result.current.gameState.moveHistory.length).toBe(2)
@@ -120,14 +119,14 @@ describe('AI scheduling under StrictMode', () => {
     act(() => result.current.handlePlayerMove(first.row, first.col))
     for (let i = 0; i < 20; i++) {
       await act(async () => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
     }
     expect(mockHeld.length).toBeGreaterThan(0)
     act(() => result.current.startNewGame('pvc', 'medium'))
     await act(async () => {
       mockHeld.forEach(release => release())
-      jest.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(2000)
     })
     expect(result.current.gameState.moveHistory.length).toBe(0)
     expect(result.current.gameState.currentPlayer).toBe(1)
@@ -137,10 +136,10 @@ describe('AI scheduling under StrictMode', () => {
 
 describe('hint', () => {
   beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     mockHold.value = false
   })
-  afterEach(() => jest.useRealTimers())
+  afterEach(() => vi.useRealTimers())
 
   it('marks a legal move, clears on the human move and on undo', async () => {
     const { result } = renderHook(() => useOthelloGame('medium'))
@@ -154,7 +153,7 @@ describe('hint', () => {
     expect(result.current.canHint).toBe(false)
     for (let i = 0; i < 30; i++) {
       await act(async () => {
-        jest.advanceTimersByTime(100)
+        vi.advanceTimersByTime(100)
       })
     }
     expect(result.current.gameState.currentPlayer).toBe(1)

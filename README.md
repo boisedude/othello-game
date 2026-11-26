@@ -1,7 +1,7 @@
 # Othello - Play Coop!
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb.svg)](https://reactjs.org/)
 
 A classic Othello (Reversi) strategy game featuring AI opponents with personality-driven difficulty levels. Challenge Coop and his alter-egos in this beautifully animated browser-based board game.
@@ -26,19 +26,18 @@ A classic Othello (Reversi) strategy game featuring AI opponents with personalit
 
 ## Technology Stack
 
-- **[React 19](https://reactjs.org/)** - Latest React with TypeScript
-- **[Vite 5](https://vitejs.dev/)** - Lightning-fast build tool and dev server
-- **[Tailwind CSS](https://tailwindcss.com/)** - Utility-first CSS framework
+- **[React 19](https://reactjs.org/)** with TypeScript 7
+- **[Vite 8](https://vitejs.dev/)** for the dev server and build
+- **[Tailwind CSS 4](https://tailwindcss.com/)**
+- **[Vitest](https://vitest.dev/)** for tests, **[oxlint](https://oxc.rs/)** for lint
 - **[shadcn/ui](https://ui.shadcn.com/)** - Beautiful, accessible component library
-- **[React Router 7](https://reactrouter.com/)** - Client-side routing
 - **Web Audio API** - Dynamic sound generation
 
 ## Quick Start
 
 ### Prerequisites
 
-- Node.js 18 or higher
-- npm 9 or higher
+- Node.js 24 or higher
 
 ### Installation
 
@@ -65,8 +64,9 @@ The development server will start at `http://localhost:3002` (or the next availa
 npm run dev          # Start development server
 npm run build        # Build for production
 npm run preview      # Preview production build
-npm run lint         # Run ESLint
-npm run lint:fix     # Auto-fix ESLint issues
+npm run test         # Run the tests once (Vitest)
+npm run lint         # Run oxlint
+npm run lint:fix     # Auto-fix oxlint issues
 npm run format       # Format code with Prettier
 npm run type-check   # Run TypeScript compiler
 ```
@@ -187,7 +187,7 @@ Contributions are welcome! Please feel free to submit a Pull Request. For major 
 ### Development Guidelines
 
 - Maintain TypeScript strict mode compliance
-- Follow existing code style (ESLint + Prettier)
+- Follow existing code style (oxlint + Prettier)
 - Ensure all type checks pass (`npm run type-check`)
 - Test across different difficulty levels
 - Update documentation for new features

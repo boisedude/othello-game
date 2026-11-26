@@ -394,8 +394,8 @@ export function evaluate(pLo: number, pHi: number, oLo: number, oHi: number): nu
 // Midgame search
 // ---------------------------------------------------------------------------
 
-class Timeout {}
-const TIMEOUT = new Timeout()
+// Thrown to unwind a search when its clock or node budget runs out
+const TIMEOUT = new Error('search timeout')
 
 let nodes = 0
 let deadline = Infinity

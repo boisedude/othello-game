@@ -1,10 +1,8 @@
 /**
  * App Component
- * Main application with routing and error boundary
- * Uses HashRouter for easy deployment without server configuration
+ * The game page inside an error boundary
  */
 
-import { HashRouter, Routes, Route } from 'react-router-dom'
 import { ErrorBoundary, FallbackProps } from 'react-error-boundary'
 import { OthelloGame } from './pages/OthelloGame'
 
@@ -19,7 +17,7 @@ function ErrorFallback({ error }: FallbackProps) {
           onClick={() => window.location.reload()}
           className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"
         >
-          Reload Page
+          Reload page
         </button>
       </div>
     </div>
@@ -29,11 +27,7 @@ function ErrorFallback({ error }: FallbackProps) {
 export default function App() {
   return (
     <ErrorBoundary FallbackComponent={ErrorFallback}>
-      <HashRouter>
-        <Routes>
-          <Route path="/" element={<OthelloGame />} />
-        </Routes>
-      </HashRouter>
+      <OthelloGame />
     </ErrorBoundary>
   )
 }
