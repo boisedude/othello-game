@@ -11,6 +11,8 @@ interface GameControlsProps {
   onShowHelp?: () => void
   onUndo?: () => void
   canUndo?: boolean
+  onHint?: () => void
+  canHint?: boolean
   disabled?: boolean
 }
 
@@ -20,6 +22,8 @@ export function GameControls({
   onShowHelp,
   onUndo,
   canUndo = false,
+  onHint,
+  canHint = false,
   disabled = false,
 }: GameControlsProps) {
   return (
@@ -31,6 +35,18 @@ export function GameControls({
       {onUndo && (
         <Button onClick={onUndo} disabled={disabled || !canUndo} variant="outline" className="h-11">
           Undo
+        </Button>
+      )}
+
+      {onHint && (
+        <Button
+          onClick={onHint}
+          disabled={disabled || !canHint}
+          variant="outline"
+          className="h-11"
+          aria-label="Hint: show Bentley's best move for you"
+        >
+          Hint
         </Button>
       )}
 

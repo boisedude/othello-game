@@ -13,38 +13,15 @@ export const BOARD_SIZE = 8
 export const ARCADE_URL = 'https://www.mcooper.com/arcade'
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://www.mcooper.com/api'
 
-// AI Configuration Constants
+// Statistics constants
 export const AI_CONFIG = {
-  // Search depths for minimax
-  HARD_SEARCH_DEPTH: 6,
-  HARD_TIME_LIMIT_MS: 1500, // Cap on a hard-AI reply
-
-  // Scoring weights for board evaluation
-  CORNER_VALUE: 100,
-  X_SQUARE_PENALTY: 25,  // Penalty when adjacent corner is empty
-  C_SQUARE_PENALTY: 20,  // Penalty when adjacent corner is empty
-  EDGE_VALUE: 5,
-  MOBILITY_WEIGHT: 2,
-  DISC_COUNT_WEIGHT: 1,
-
-  // Win/loss evaluation scores
-  WIN_SCORE: 10000,
-  LOSS_SCORE: -10000,
-
-  // Move ordering priorities
-  CORNER_PRIORITY: 1000,
-  EDGE_PRIORITY: 500,
-  X_SQUARE_PRIORITY: -100,
-  CENTER_BASE_PRIORITY: 100,
-  CENTER_DISTANCE_MULTIPLIER: 10,
-
   // Close call threshold (for statistics)
   CLOSE_CALL_MARGIN: 3,
 } as const
 
 // Animation Timing Constants (in milliseconds)
 export const ANIMATION_TIMING = {
-  AI_MOVE_DELAY: 800,        // Delay before AI makes a move
+  AI_MOVE_DELAY: 700,        // Shortest time from the opponent's turn starting to its answer
   FLIP_ANIMATION_DELAY: 150, // Delay before state update to show flip animation
   SOUND_FLIP_DELAY: 200,     // Delay before playing flip sound after disc placement
   CHAIN_FLIP_INTERVAL: 80,   // Delay between each disc flip in chain animation

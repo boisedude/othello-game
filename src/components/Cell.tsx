@@ -17,6 +17,7 @@ interface CellProps {
   flipDelay?: number
   isLastMove: boolean
   isWinningDisc?: boolean
+  isHint?: boolean
   onClick: (row: number, col: number) => void
   onHover?: (row: number, col: number) => void
   onHoverEnd?: () => void
@@ -32,6 +33,7 @@ export const Cell = memo(function Cell({
   flipDelay = 0,
   isLastMove,
   isWinningDisc = false,
+  isHint = false,
   onClick,
   onHover,
   onHoverEnd,
@@ -69,7 +71,7 @@ export const Cell = memo(function Cell({
         disabled && 'cursor-default',
         isLastMove && 'ring-2 ring-inset ring-primary'
       )}
-      aria-label={`Cell at row ${row + 1}, column ${col + 1}${player ? ` has ${player === 1 ? 'black' : 'white'} disc` : ''}${isValidMove ? ' - valid move' : ''}`}
+      aria-label={`Cell at row ${row + 1}, column ${col + 1}${player ? ` has ${player === 1 ? 'black' : 'white'} disc` : ''}${isValidMove ? ' - valid move' : ''}${isHint ? ', hint' : ''}`}
     >
       {/* Valid move hint: a small static dot */}
       {isValidMove && !player && !disabled && (
@@ -77,6 +79,9 @@ export const Cell = memo(function Cell({
           <div className="h-[18%] w-[18%] rounded-full bg-primary/70" />
         </div>
       )}
+
+      {/* Hint: a static sagebrush ring where the suggested disc would go */}
+      {isHint && !player && <div className="othello-hint" aria-hidden="true" />}
 
       {/* Disc with 3D perspective container */}
       {player && (

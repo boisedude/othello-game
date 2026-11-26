@@ -19,6 +19,8 @@ interface BoardProps {
   className?: string
   gameStatus?: GameStatus
   winner?: Player | null
+  /** Square to mark as the suggested move */
+  hint?: { row: number; col: number } | null
 }
 
 export function Board({
@@ -31,6 +33,7 @@ export function Board({
   className,
   gameStatus = 'playing',
   winner = null,
+  hint = null,
 }: BoardProps) {
   // Create a Set for O(1) valid move lookups
   const validMoveSet = useMemo(() => {
@@ -125,6 +128,7 @@ export function Board({
                 flipDelay={getFlipDelay(rowIndex, colIndex)}
                 isLastMove={isLastMove(rowIndex, colIndex)}
                 isWinningDisc={isWinningDisc(rowIndex, colIndex)}
+                isHint={hint?.row === rowIndex && hint?.col === colIndex}
                 onClick={onCellClick}
                 disabled={disabled}
               />

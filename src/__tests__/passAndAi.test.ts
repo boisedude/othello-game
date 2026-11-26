@@ -18,6 +18,11 @@ jest.mock('@/lib/aiClient', () => ({
       if (mockHold.value) mockHeld.push(() => resolve(move))
       else resolve(move)
     }),
+  requestHint: (board: unknown) =>
+    Promise.resolve(
+      // Coop's fixed depth: fake timers freeze the clock a timed search watches
+      jest.requireActual('@/lib/aiStrategies').getAIMove(board, 1, 'medium')
+    ),
 }))
 
 function stateWith(board: Board, currentPlayer: 1 | 2) {
@@ -127,5 +132,36 @@ describe('AI scheduling under StrictMode', () => {
     expect(result.current.gameState.moveHistory.length).toBe(0)
     expect(result.current.gameState.currentPlayer).toBe(1)
     expect(result.current.isAnimating).toBe(false)
+  })
+})
+
+describe('hint', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    mockHold.value = false
+  })
+  afterEach(() => jest.useRealTimers())
+
+  it('marks a legal move, clears on the human move and on undo', async () => {
+    const { result } = renderHook(() => useOthelloGame('medium'))
+    expect(result.current.canHint).toBe(true)
+    await act(async () => result.current.showHint())
+    const hint = result.current.hint!
+    expect(result.current.gameState.validMoves.some(m => m.row === hint.row && m.col === hint.col)).toBe(true)
+
+    act(() => result.current.handlePlayerMove(hint.row, hint.col))
+    expect(result.current.hint).toBeNull()
+    expect(result.current.canHint).toBe(false)
+    for (let i = 0; i < 30; i++) {
+      await act(async () => {
+        jest.advanceTimersByTime(100)
+      })
+    }
+    expect(result.current.gameState.currentPlayer).toBe(1)
+    await act(async () => result.current.showHint())
+    expect(result.current.hint).not.toBeNull()
+    act(() => result.current.undoMove())
+    expect(result.current.hint).toBeNull()
+    expect(result.current.gameState.moveHistory.length).toBe(0)
   })
 })

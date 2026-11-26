@@ -8,7 +8,14 @@ import type { GameState, Difficulty, GameMode, UndoState } from '@/types/othello
 import { ANIMATION_TIMING } from '@/types/othello.types'
 import { createInitialGameState } from '@/lib/gameStateHelper'
 import { makeMove, isValidMove } from '@/lib/othelloRules'
-import { requestAIMove } from '@/lib/aiClient'
+import { requestAIMove, requestHint } from '@/lib/aiClient'
+
+/** A suggested move for the human, tied to the board it was computed for. */
+export interface Hint {
+  row: number
+  col: number
+  board: GameState['board']
+}
 
 /**
  * Creates an undo state snapshot from the current game state
@@ -39,6 +46,16 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
   // Bumped whenever an in-flight AI search stops being relevant (new game, undo,
   // opponent switch, unmount, effect re-run); late answers for an old value are dropped
   const aiGenerationRef = useRef(0)
+  const [hint, setHint] = useState<Hint | null>(null)
+  const [hintPending, setHintPending] = useState(false)
+  // Bumped when a hint in flight stops being relevant (move, undo, new game)
+  const hintGenerationRef = useRef(0)
+
+  const clearHint = useCallback(() => {
+    hintGenerationRef.current++
+    setHint(null)
+    setHintPending(false)
+  }, [])
 
   // Cleanup on unmount
   useEffect(() => {
@@ -46,6 +63,8 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
       // Invalidate answers still in flight (the live counter is the point)
       // eslint-disable-next-line react-hooks/exhaustive-deps
       aiGenerationRef.current++
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      hintGenerationRef.current++
       if (aiMoveTimeoutRef.current) {
         clearTimeout(aiMoveTimeoutRef.current)
       }
@@ -67,42 +86,58 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
       aiMoveScheduledRef.current = true
 
       const generation = ++aiGenerationRef.current
+      const startedAt = Date.now()
+
+      // Ask at once (the search runs in a worker) and hold the answer until the
+      // shortest reply time has passed, so a quick answer still feels considered
+      const applyAnswer = (aiMove: { row: number; col: number }) => {
+        if (generation !== aiGenerationRef.current) return
+
+        if (isValidMove(gameState.board, aiMove.row, aiMove.col, 2)) {
+          // Find the flipped discs for animation
+          const validMove = gameState.validMoves.find(
+            m => m.row === aiMove.row && m.col === aiMove.col
+          )
+
+          setIsAnimating(true)
+          setLastFlippedDiscs(validMove?.flippedPositions || [])
+
+          animationTimeoutRef.current = setTimeout(() => {
+            setGameState(prevState => {
+              try {
+                // Save undo state before AI move
+                const undoState = createUndoState(prevState)
+                const newState = makeMove(prevState, aiMove.row, aiMove.col)
+                return {
+                  ...newState,
+                  undoHistory: [...prevState.undoHistory, undoState],
+                }
+              } catch {
+                // AI move execution failed - return unchanged state
+                return prevState
+              }
+            })
+            setIsAnimating(false)
+            setLastFlippedDiscs([])
+            animationTimeoutRef.current = null
+          }, ANIMATION_TIMING.FLIP_ANIMATION_DELAY)
+        }
+      }
 
       aiMoveTimeoutRef.current = setTimeout(() => {
         aiMoveTimeoutRef.current = null
         requestAIMove(gameState.board, 2, gameState.difficulty)
           .then(aiMove => {
             if (generation !== aiGenerationRef.current) return
-
-            if (isValidMove(gameState.board, aiMove.row, aiMove.col, 2)) {
-              // Find the flipped discs for animation
-              const validMove = gameState.validMoves.find(
-                m => m.row === aiMove.row && m.col === aiMove.col
-              )
-
-              setIsAnimating(true)
-              setLastFlippedDiscs(validMove?.flippedPositions || [])
-
-              animationTimeoutRef.current = setTimeout(() => {
-                setGameState(prevState => {
-                  try {
-                    // Save undo state before AI move
-                    const undoState = createUndoState(prevState)
-                    const newState = makeMove(prevState, aiMove.row, aiMove.col)
-                    return {
-                      ...newState,
-                      undoHistory: [...prevState.undoHistory, undoState],
-                    }
-                  } catch {
-                    // AI move execution failed - return unchanged state
-                    return prevState
-                  }
-                })
-                setIsAnimating(false)
-                setLastFlippedDiscs([])
-                animationTimeoutRef.current = null
-              }, ANIMATION_TIMING.FLIP_ANIMATION_DELAY)
+            const wait = ANIMATION_TIMING.AI_MOVE_DELAY - (Date.now() - startedAt)
+            if (wait <= 0) {
+              applyAnswer(aiMove)
+              return
             }
+            aiMoveTimeoutRef.current = setTimeout(() => {
+              aiMoveTimeoutRef.current = null
+              applyAnswer(aiMove)
+            }, wait)
           })
           .catch(() => {
             // AI move failed - reset animation state
@@ -111,7 +146,7 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
           .finally(() => {
             if (generation === aiGenerationRef.current) aiMoveScheduledRef.current = false
           })
-      }, ANIMATION_TIMING.AI_MOVE_DELAY)
+      }, 0)
     }
 
     return () => {
@@ -148,6 +183,7 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
       if (!isValidMove(gameState.board, row, col, 1)) {
         return
       }
+      clearHint()
 
       try {
         // Find the flipped discs for animation
@@ -181,7 +217,7 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
         setLastFlippedDiscs([])
       }
     },
-    [gameState.board, gameState.status, gameState.currentPlayer, gameState.validMoves, isAnimating]
+    [gameState.board, gameState.status, gameState.currentPlayer, gameState.validMoves, isAnimating, clearHint]
   )
 
   /**
@@ -202,11 +238,12 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
       aiMoveScheduledRef.current = false
       setIsAnimating(false)
       setLastFlippedDiscs([])
+      clearHint()
 
       const newDifficulty = difficulty ?? gameState.difficulty
       setGameState(createInitialGameState(mode, newDifficulty))
     },
-    [gameState.difficulty]
+    [gameState.difficulty, clearHint]
   )
 
   /**
@@ -237,6 +274,7 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
       aiMoveTimeoutRef.current = null
     }
     aiMoveScheduledRef.current = false
+    clearHint()
 
     setGameState(prevState => {
       if (prevState.undoHistory.length === 0) {
@@ -312,7 +350,7 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
         undoHistory: prevState.undoHistory.slice(0, -1),
       }
     })
-  }, [isAnimating, gameState.status])
+  }, [isAnimating, gameState.status, clearHint])
 
   /**
    * Check if undo is available
@@ -325,6 +363,35 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
     gameState.undoHistory.length > 0 &&
     (gameState.mode === 'pvp' || gameState.currentPlayer === 1)
 
+  const canHint =
+    gameState.mode === 'pvc' &&
+    gameState.status === 'playing' &&
+    gameState.currentPlayer === 1 &&
+    !isAnimating &&
+    !hintPending
+
+  /** Asks Bentley's engine for the human's best move and marks it. */
+  const showHint = useCallback(() => {
+    if (!canHint) return
+    const board = gameState.board
+    const generation = ++hintGenerationRef.current
+    setHintPending(true)
+    requestHint(board)
+      .then(move => {
+        if (generation !== hintGenerationRef.current) return
+        setHint({ row: move.row, col: move.col, board })
+      })
+      .catch(() => {
+        // No hint this time; the button stays usable
+      })
+      .finally(() => {
+        if (generation === hintGenerationRef.current) setHintPending(false)
+      })
+  }, [canHint, gameState.board])
+
+  // A hint belongs to the board it was computed for
+  const activeHint = hint && hint.board === gameState.board ? hint : null
+
   return {
     gameState,
     isAnimating,
@@ -334,5 +401,9 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
     changeDifficulty,
     undoMove,
     canUndo,
+    hint: activeHint ? { row: activeHint.row, col: activeHint.col } : null,
+    canHint,
+    hintPending,
+    showHint,
   }
 }

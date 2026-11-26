@@ -1,6 +1,6 @@
 /**
  * AI worker: runs the opponent's search off the main thread.
- * Receives { id, args: [board, player, difficulty] } and answers { id, move }.
+ * Receives { id, args: [board, player, difficulty, options] } and answers { id, move }.
  */
 
 import { getAIMove } from '@/lib/aiStrategies'

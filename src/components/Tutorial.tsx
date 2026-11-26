@@ -232,7 +232,7 @@ function getSteps(opponent: string): TutorialStep[] {
   {
     title: 'Choose your opponent',
     description:
-      'Bella is the easiest and makes random moves, Coop plays tactically, and Bentley thinks six moves ahead.',
+      'Bella is the easiest and makes random moves, Coop looks three moves ahead, and Bentley searches about ten moves ahead and plays the last 14 moves perfectly.',
     tip: 'Start with Bella to learn. Click the opponent chip at the top to switch at any time.',
   },
   {

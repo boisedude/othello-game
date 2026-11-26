@@ -33,6 +33,9 @@ export function OthelloGame() {
     changeDifficulty,
     undoMove,
     canUndo,
+    hint,
+    canHint,
+    showHint,
   } = useOthelloGame(getInitialDifficulty())
 
   const { character, changeCharacter } = useCharacterSelection(gameState.difficulty)
@@ -325,6 +328,7 @@ export function OthelloGame() {
             disabled={isAnimating || gameState.status !== 'playing'}
             gameStatus={gameState.status}
             winner={gameState.winner}
+            hint={hint}
           />
         </div>
 
@@ -334,8 +338,13 @@ export function OthelloGame() {
           onShowHelp={handleShowTutorial}
           onUndo={undoMove}
           canUndo={canUndo}
+          onHint={showHint}
+          canHint={canHint}
           disabled={isAnimating}
         />
+        <p className="sr-only" aria-live="polite">
+          {hint ? `Hint: ${'abcdefgh'[hint.col]}${hint.row + 1}` : ''}
+        </p>
       </main>
 
       {/* Screen Reader Live Region for Accessibility */}

@@ -4,7 +4,11 @@
  * unavailable or fail.
  */
 
-import { getAIMove } from '@/lib/aiStrategies'
+import { getAIMove, BENTLEY_TIME_MS, HINT_TIME_MS } from '@/lib/aiStrategies'
+import type { Board } from '@/types/othello.types'
+
+/** Clock for a search on the main thread: short, so the page never stalls for long. */
+const SYNC_TIME_MS = 150
 
 type AIArgs = Parameters<typeof getAIMove>
 type AIMove = ReturnType<typeof getAIMove>
@@ -22,7 +26,9 @@ const pending = new Map<number, Pending>()
 
 function runSync({ args, resolve, reject }: Pending) {
   try {
-    resolve(getAIMove(...args))
+    const [board, player, difficulty, options] = args
+    const timeMs = Math.min(options?.timeMs ?? BENTLEY_TIME_MS, SYNC_TIME_MS)
+    resolve(getAIMove(board, player, difficulty, { ...options, timeMs }))
   } catch (error) {
     reject(error)
   }
@@ -76,4 +82,9 @@ export function requestAIMove(...args: AIArgs): Promise<AIMove> {
       runSync(entry)
     }
   })
+}
+
+/** Bentley's suggestion for the human (player 1). */
+export function requestHint(board: Board): Promise<AIMove> {
+  return requestAIMove(board, 1, 'hard', { timeMs: HINT_TIME_MS })
 }

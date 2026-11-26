@@ -84,3 +84,12 @@
   .flip-delay-6 { animation-delay: 480ms; }
   .flip-delay-7 { animation-delay: 560ms; }
 }
+
+/* Hint: a static ring where the suggested disc would go */
+.othello-hint {
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  border: 3px solid hsl(var(--primary));
+  pointer-events: none;
+}

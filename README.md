@@ -12,9 +12,10 @@ A classic Othello (Reversi) strategy game featuring AI opponents with personalit
 
 - **Classic Othello gameplay** - Authentic board game rules with disc-flipping mechanics
 - **AI opponents with personality** - Three difficulty levels featuring the creator's dogs:
-  - **😴 Sleepy Coop** (Easy): Random move selection - perfect for learning
-  - **🤓 Caffeinated Coop** (Medium): Greedy strategy prioritizing corners and edges
-  - **🐺 Bentley - The Mastermind** (Hard): Minimax algorithm with alpha-beta pruning (depth 6)
+  - **Bella** (Easy): random legal moves, good for learning
+  - **Coop** (Medium): looks 3 moves ahead with a positional evaluation
+  - **Bentley** (Hard): searches about 9 to 11 moves ahead in the middlegame and plays the last 14 moves perfectly
+- **Hint** - shows the move Bentley would play for you
 - **Smooth disc-flipping animations** - Beautiful 3D rotation effects
 - **Leaderboard system** - Track wins, losses, win streaks, largest margins, and perfect games
 - **Sound effects** - Web Audio API for disc placement, flipping, and victory sounds
@@ -90,27 +91,23 @@ npm run type-check   # Run TypeScript compiler
 
 ## AI Difficulty Levels
 
-### Easy: 😴 Sleepy Coop
-Random move selection with no strategic thinking. Perfect for learning the game rules and basic strategy.
+### Easy: Bella
+Random legal moves. Good for learning the rules.
 
-### Medium: 🤓 Caffeinated Coop
-Greedy algorithm that:
-- Prioritizes corner positions (highest value)
-- Avoids X-squares near empty corners
-- Prefers edges over center positions
-- Maximizes the number of discs flipped per move
+### Medium: Coop
+The same engine as Bentley at a fixed 3-move search, choosing loosely among moves that score
+about the same, and solving the last 8 empty squares exactly.
 
-### Hard: 🐺 Bentley - The Mastermind
-Advanced minimax algorithm with alpha-beta pruning:
-- Search depth: 6 levels
-- Sophisticated evaluation function considering:
-  - Corner control (+100 points each)
-  - X-square penalties (-25 if adjacent corner is empty)
-  - C-square penalties (-20 if adjacent corner is empty)
-  - Edge position bonuses (+5 each)
-  - Mobility (number of valid moves available)
-  - Disc count differential
-- Move ordering optimization for efficient pruning
+### Hard: Bentley
+A bitboard engine (`src/lib/engine.ts`) running in a Web Worker with about 700 ms per move:
+- Iterative deepening negascout with a transposition table; moves ordered by the table move,
+  corners, then fewest replies for the opponent
+- Evaluation that shifts with the stage of the game: mobility, frontier discs (potential
+  mobility), corners, X and C squares next to empty corners, stable edge discs, parity, and
+  disc count only near the end
+- An exact endgame solver: from 16 empty squares it tries to solve for the best final disc
+  count (14 finish well inside the clock), and from 20 it tries to prove a win or draw first
+- A little variety among near-equal moves in the opening, so games do not repeat
 
 ## Project Structure
 
@@ -131,7 +128,8 @@ othello/
 │   │   └── useGameAudio.ts          # Web Audio API sounds
 │   ├── lib/
 │   │   ├── othelloRules.ts          # Game rules engine
-│   │   ├── aiStrategies.ts          # AI algorithms (easy, medium, hard)
+│   │   ├── aiStrategies.ts          # Move choice for Bella, Coop and Bentley
+│   │   ├── engine.ts                # Bitboard search engine and endgame solver
 │   │   └── utils.ts                 # Utility functions
 │   ├── pages/
 │   │   └── OthelloGame.tsx          # Main game page
