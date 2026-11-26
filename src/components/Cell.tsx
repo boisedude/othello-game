@@ -1,27 +1,39 @@
 /**
  * Cell Component
- * Represents a single cell on the Othello board on a hairline grid
+ * One square of cloth. A legal square is a button the size of the whole cell.
  */
 
 import { memo } from 'react'
+import type { PointerEvent } from 'react'
 import { cn } from '@/lib/utils'
 import type { Player } from '@/types/othello.types'
 import { Disc } from './Disc'
+
+const FILES = 'abcdefgh'
 
 interface CellProps {
   player: Player | null
   row: number
   col: number
   isValidMove: boolean
+  /** Show the dark legal-move dot */
+  showLegalDot: boolean
   isFlipping: boolean
   flipDelay?: number
+  isPlaced: boolean
   isLastMove: boolean
-  isWinningDisc?: boolean
   isHint?: boolean
+  /** Hover preview: a ghost disc of this colour on the square */
+  ghost?: Player | null
+  /** Hover preview: this disc would turn over */
+  wouldFlip?: boolean
+  /** Game over: this disc is on the losing side */
+  isDimmed?: boolean
   onClick: (row: number, col: number) => void
   onHover?: (row: number, col: number) => void
   onHoverEnd?: () => void
   disabled?: boolean
+  animationKey: string
 }
 
 export const Cell = memo(function Cell({
@@ -29,71 +41,55 @@ export const Cell = memo(function Cell({
   row,
   col,
   isValidMove,
+  showLegalDot,
   isFlipping,
   flipDelay = 0,
+  isPlaced,
   isLastMove,
-  isWinningDisc = false,
   isHint = false,
+  ghost = null,
+  wouldFlip = false,
+  isDimmed = false,
   onClick,
   onHover,
   onHoverEnd,
   disabled = false,
+  animationKey,
 }: CellProps) {
-  const handleClick = () => {
-    if (!disabled && isValidMove) {
-      onClick(row, col)
-    }
+  const playable = !disabled && isValidMove
+  const handlePointerEnter = (event: PointerEvent<HTMLButtonElement>) => {
+    if (playable && onHover && event.pointerType === 'mouse') onHover(row, col)
   }
 
-  const handleMouseEnter = () => {
-    if (!disabled && isValidMove && onHover) {
-      onHover(row, col)
-    }
-  }
-
-  // Get the flip delay class for chain animation
-  const flipDelayClass = `flip-delay-${flipDelay}`
+  const name = `${FILES[col]}${row + 1}`
+  const contents = player ? `${player === 1 ? 'black' : 'white'} disc` : 'empty'
 
   return (
     <button
       type="button"
-      onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={onHoverEnd}
-      disabled={disabled || !isValidMove}
-      className={cn(
-        'group relative flex h-full w-full items-center justify-center perspective-800',
-        'bg-[#1d6040] transition-colors duration-150',
-        // Narrow screens: hairlines drawn inside the cell so the grid needs no gap
-        'max-[440px]:shadow-[inset_0_0_0_0.5px_#0f3d28]',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
-        isValidMove && !disabled && 'cursor-pointer hover:bg-[#22704a]',
-        disabled && 'cursor-default',
-        isLastMove && 'ring-2 ring-inset ring-primary'
-      )}
-      aria-label={`Cell at row ${row + 1}, column ${col + 1}${player ? ` has ${player === 1 ? 'black' : 'white'} disc` : ''}${isValidMove ? ' - valid move' : ''}${isHint ? ', hint' : ''}`}
+      onClick={() => playable && onClick(row, col)}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={onHoverEnd}
+      disabled={!playable}
+      className={cn('othello-cell', playable && 'othello-cell-playable')}
+      aria-label={`${name}, ${contents}${isValidMove ? ', legal move' : ''}${isLastMove ? ', last move' : ''}${isHint ? ', hint' : ''}`}
     >
-      {/* Valid move hint: a small static dot */}
-      {isValidMove && !player && !disabled && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="h-[18%] w-[18%] rounded-full bg-primary/70" />
-        </div>
+      {showLegalDot && !player && <span className="othello-legal" aria-hidden="true" />}
+
+      {isHint && !player && <span className="othello-hint arcade-hint" aria-hidden="true" />}
+
+      {ghost && !player && (
+        <span className="othello-ghost" aria-hidden="true">
+          <Disc player={ghost} />
+        </span>
       )}
 
-      {/* Hint: a static sagebrush ring where the suggested disc would go */}
-      {isHint && !player && <div className="othello-hint" aria-hidden="true" />}
-
-      {/* Disc with 3D perspective container */}
       {player && (
-        <div className="h-[85%] w-[85%] preserve-3d">
-          <Disc
-            player={player}
-            isFlipping={isFlipping}
-            flipDelayClass={flipDelayClass}
-            isNewlyPlaced={isLastMove && !isFlipping}
-            isWinning={isWinningDisc}
-          />
-        </div>
+        <span className={cn('othello-slot', isDimmed && 'othello-slot-dimmed')} aria-hidden="true">
+          <Disc key={animationKey} player={player} isFlipping={isFlipping} flipDelay={flipDelay} isPlaced={isPlaced} />
+          {isLastMove && <span className="othello-last" />}
+          {wouldFlip && <span className="othello-would-flip" data-to={player === 1 ? 'light' : 'dark'} />}
+        </span>
       )}
     </button>
   )

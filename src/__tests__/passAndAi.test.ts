@@ -130,7 +130,7 @@ describe('AI scheduling under StrictMode', () => {
     })
     expect(result.current.gameState.moveHistory.length).toBe(0)
     expect(result.current.gameState.currentPlayer).toBe(1)
-    expect(result.current.isAnimating).toBe(false)
+    expect(result.current.flipEvent).toBeNull()
   })
 })
 

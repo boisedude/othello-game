@@ -1,19 +1,26 @@
 /**
  * Board Component
- * Renders the 8x8 Othello game board on green felt in a matte wooden frame
+ * Billiard-green cloth in a wide walnut frame, coordinates set into the frame.
+ * Everything is sized from the board's width, so it scales with --arcade-col.
  */
 
-import { useMemo, useCallback } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { cn } from '@/lib/utils'
 import type { Board as BoardType, Move, ValidMove, Player, GameStatus } from '@/types/othello.types'
 import { BOARD_SIZE } from '@/types/othello.types'
+import type { FlipEvent } from '@/hooks/useOthelloGame'
 import { Cell } from './Cell'
+
+/** Stagger between rings of flips, outward from the placed disc */
+const FLIP_STAGGER_MS = 35
 
 interface BoardProps {
   board: BoardType
   validMoves: ValidMove[]
   lastMove?: Move
-  lastFlippedDiscs: Array<{ row: number; col: number }>
+  flipEvent: FlipEvent | null
+  /** Whose move it is, for the hover preview */
+  currentPlayer: Player
   onCellClick: (row: number, col: number) => void
   disabled?: boolean
   className?: string
@@ -23,11 +30,14 @@ interface BoardProps {
   hint?: { row: number; col: number } | null
 }
 
+const key = (row: number, col: number) => `${row},${col}`
+
 export function Board({
   board,
   validMoves,
   lastMove,
-  lastFlippedDiscs,
+  flipEvent,
+  currentPlayer,
   onCellClick,
   disabled = false,
   className,
@@ -35,106 +45,85 @@ export function Board({
   winner = null,
   hint = null,
 }: BoardProps) {
-  // Create a Set for O(1) valid move lookups
-  const validMoveSet = useMemo(() => {
-    return new Set(validMoves.map(m => `${m.row},${m.col}`))
-  }, [validMoves])
+  const validMoveMap = useMemo(() => new Map(validMoves.map(m => [key(m.row, m.col), m])), [validMoves])
 
-  // Create a Map for O(1) flipped disc lookups with index for delay calculation
-  const flippedDiscsMap = useMemo(() => {
+  // Each flipped disc waits by its distance from the placed disc, so the line turns over outward
+  const flipDelays = useMemo(() => {
     const map = new Map<string, number>()
-    lastFlippedDiscs.forEach((d, index) => {
-      map.set(`${d.row},${d.col}`, index)
-    })
+    if (!flipEvent) return map
+    for (const d of flipEvent.flipped) {
+      const distance = Math.max(Math.abs(d.row - flipEvent.placed.row), Math.abs(d.col - flipEvent.placed.col))
+      map.set(key(d.row, d.col), (distance - 1) * FLIP_STAGGER_MS)
+    }
     return map
-  }, [lastFlippedDiscs])
+  }, [flipEvent])
 
-  const isValidMove = useCallback((row: number, col: number): boolean => {
-    return validMoveSet.has(`${row},${col}`)
-  }, [validMoveSet])
+  // Hover preview (mouse only): ghost disc and the discs it would turn
+  const [hovered, setHovered] = useState<string | null>(null)
+  const hoveredMove = !disabled && hovered ? validMoveMap.get(hovered) : undefined
+  const wouldFlip = useMemo(
+    () => new Set(hoveredMove?.flippedPositions.map(p => key(p.row, p.col)) ?? []),
+    [hoveredMove]
+  )
+  const handleHover = useCallback((row: number, col: number) => setHovered(key(row, col)), [])
+  const handleHoverEnd = useCallback(() => setHovered(null), [])
 
-  const isFlipping = useCallback((row: number, col: number): boolean => {
-    return flippedDiscsMap.has(`${row},${col}`)
-  }, [flippedDiscsMap])
-
-  const getFlipDelay = useCallback((row: number, col: number): number => {
-    // Calculate delay based on position in the flipped discs array for chain effect
-    const index = flippedDiscsMap.get(`${row},${col}`)
-    return index !== undefined ? Math.min(index, 7) : 0 // Cap at 7 for the delay classes
-  }, [flippedDiscsMap])
-
-  const isLastMove = useCallback((row: number, col: number): boolean => {
-    return lastMove?.row === row && lastMove?.col === col
-  }, [lastMove])
-
-  // Check if this disc belongs to the winner (for game end animation)
-  const isWinningDisc = useCallback((row: number, col: number): boolean => {
-    if (gameStatus !== 'won' || winner === null) return false
-    return board[row][col] === winner
-  }, [gameStatus, winner, board])
+  const loser: Player | null = gameStatus === 'won' && winner !== null ? (winner === 1 ? 2 : 1) : null
+  const placedKey = flipEvent ? key(flipEvent.placed.row, flipEvent.placed.col) : null
 
   return (
-    // Matte wooden frame with coordinate labels in its margin
-    <div
-      className={cn(
-        'arcade-board relative mx-auto bg-[#5b4333] p-6 max-[440px]:p-[3px] sm:p-7',
-        className
-      )}
-    >
-      {/* Column labels */}
-      <div
-        className="pointer-events-none absolute inset-x-6 top-0 flex h-6 text-xs max-[440px]:hidden text-muted-foreground sm:inset-x-7 sm:h-7"
-        aria-hidden="true"
-      >
+    <div className={cn('arcade-board othello-frame', className)}>
+      <div className="othello-files" aria-hidden="true">
         {Array.from({ length: BOARD_SIZE }, (_, i) => (
-          <div key={i} className="flex flex-1 items-center justify-center">
-            {String.fromCharCode(65 + i)}
-          </div>
+          <span key={i}>{'abcdefgh'[i]}</span>
+        ))}
+      </div>
+      <div className="othello-ranks" aria-hidden="true">
+        {Array.from({ length: BOARD_SIZE }, (_, i) => (
+          <span key={i}>{i + 1}</span>
         ))}
       </div>
 
-      {/* Row labels */}
-      <div
-        className="pointer-events-none absolute inset-y-6 left-0 flex w-6 flex-col text-xs max-[440px]:hidden text-muted-foreground sm:inset-y-7 sm:w-7"
-        aria-hidden="true"
-      >
-        {Array.from({ length: BOARD_SIZE }, (_, i) => (
-          <div key={i} className="flex flex-1 items-center justify-center">
-            {i + 1}
-          </div>
-        ))}
-      </div>
-
-      {/* Felt with hairline grid */}
-      <div
-        role="grid"
-        aria-label="Othello game board"
-        className="relative grid aspect-square w-full gap-px overflow-hidden rounded-[2px] border border-[#0f3d28] bg-[#0f3d28] max-[440px]:gap-0 max-[440px]:border-0"
-        style={{
-          gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
-        }}
-      >
+      <div role="grid" aria-label="Othello board" className="othello-cloth">
         {board.map((row, rowIndex) => (
           <div key={rowIndex} role="row" className="contents">
-            {row.map((cell, colIndex) => (
-              <Cell
-                key={`${rowIndex}-${colIndex}`}
-                player={cell}
-                row={rowIndex}
-                col={colIndex}
-                isValidMove={isValidMove(rowIndex, colIndex)}
-                isFlipping={isFlipping(rowIndex, colIndex)}
-                flipDelay={getFlipDelay(rowIndex, colIndex)}
-                isLastMove={isLastMove(rowIndex, colIndex)}
-                isWinningDisc={isWinningDisc(rowIndex, colIndex)}
-                isHint={hint?.row === rowIndex && hint?.col === colIndex}
-                onClick={onCellClick}
-                disabled={disabled}
-              />
-            ))}
+            {row.map((cell, colIndex) => {
+              const k = key(rowIndex, colIndex)
+              const flipDelay = flipDelays.get(k)
+              const isFlipping = flipDelay !== undefined
+              const isPlaced = k === placedKey
+              const isValid = validMoveMap.has(k)
+              return (
+                <Cell
+                  key={k}
+                  player={cell}
+                  row={rowIndex}
+                  col={colIndex}
+                  isValidMove={isValid}
+                  showLegalDot={isValid && !disabled}
+                  isFlipping={isFlipping}
+                  flipDelay={flipDelay}
+                  isPlaced={isPlaced}
+                  animationKey={isFlipping || isPlaced ? `m${flipEvent?.id}` : 'still'}
+                  isLastMove={lastMove?.row === rowIndex && lastMove?.col === colIndex}
+                  isHint={hint?.row === rowIndex && hint?.col === colIndex}
+                  ghost={hovered === k && hoveredMove ? currentPlayer : null}
+                  wouldFlip={wouldFlip.has(k)}
+                  isDimmed={loser !== null && cell === loser}
+                  onClick={onCellClick}
+                  onHover={handleHover}
+                  onHoverEnd={handleHoverEnd}
+                  disabled={disabled}
+                />
+              )
+            })}
           </div>
         ))}
+        {/* The four guide dots at the corners of the centre 4x4 */}
+        <span className="othello-guide" style={{ left: '25%', top: '25%' }} aria-hidden="true" />
+        <span className="othello-guide" style={{ left: '75%', top: '25%' }} aria-hidden="true" />
+        <span className="othello-guide" style={{ left: '25%', top: '75%' }} aria-hidden="true" />
+        <span className="othello-guide" style={{ left: '75%', top: '75%' }} aria-hidden="true" />
       </div>
     </div>
   )

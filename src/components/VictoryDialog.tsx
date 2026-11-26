@@ -61,7 +61,6 @@ export function VictoryDialog({
   const prevOpenRef = useRef(false)
   useEffect(() => {
     if (open && !prevOpenRef.current) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: initialize random message on dialog open
       setVictoryMessage(getVictoryMessage(isDraw, winner, character))
     }
     prevOpenRef.current = open
@@ -87,10 +86,20 @@ export function VictoryDialog({
           <DialogDescription>{victoryMessage}</DialogDescription>
         </DialogHeader>
 
-        <p className="text-center text-sm text-muted-foreground">
-          {blackCount} to {whiteCount}. {stats.wins} {stats.wins === 1 ? 'win' : 'wins'}, {stats.losses}{' '}
-          {stats.losses === 1 ? 'loss' : 'losses'}, {stats.draws} {stats.draws === 1 ? 'draw' : 'draws'}
-        </p>
+        <div className="text-center">
+          <p className="sr-only">{`Final count: you ${blackCount}, ${character.name} ${whiteCount}`}</p>
+          <p className="flex items-center justify-center gap-3 text-3xl font-bold text-foreground" aria-hidden="true">
+            <span className="othello-chip h-6! w-6!" data-side="dark" />
+            <span>{blackCount}</span>
+            <span className="text-lg font-medium text-muted-foreground">to</span>
+            <span>{whiteCount}</span>
+            <span className="othello-chip h-6! w-6!" data-side="light" />
+          </p>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {stats.wins} {stats.wins === 1 ? 'win' : 'wins'}, {stats.losses}{' '}
+            {stats.losses === 1 ? 'loss' : 'losses'}, {stats.draws} {stats.draws === 1 ? 'draw' : 'draws'}
+          </p>
+        </div>
 
         <DialogFooter className="gap-2 sm:justify-center sm:space-x-0">
           <Button onClick={onPlayAgain} className="h-11">

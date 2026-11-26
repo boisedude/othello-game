@@ -26,8 +26,7 @@ import { STORAGE_KEYS } from '@/lib/storageKeys'
 export function OthelloGame() {
   const {
     gameState,
-    isAnimating,
-    lastFlippedDiscs,
+    flipEvent,
     handlePlayerMove,
     startNewGame,
     changeDifficulty,
@@ -63,13 +62,12 @@ export function OthelloGame() {
     if (gameState.moveHistory.length > prevMoveCountRef.current) {
       playDiscPlace()
 
-      // Play flip sound after a brief delay
-      if (lastFlippedDiscs.length > 0) {
+      if (flipEvent && flipEvent.flipped.length > 0) {
         setTimeout(() => playDiscFlip(), ANIMATION_TIMING.SOUND_FLIP_DELAY)
       }
     }
     prevMoveCountRef.current = gameState.moveHistory.length
-  }, [gameState.moveHistory.length, lastFlippedDiscs.length, playDiscPlace, playDiscFlip])
+  }, [gameState.moveHistory.length, flipEvent, playDiscPlace, playDiscFlip])
 
   // Track previous status to detect game end
   const prevStatusRef = useRef(gameState.status)
@@ -121,7 +119,6 @@ export function OthelloGame() {
       // Show victory dialog - This setState is intentional and safe:
       // We're responding to external state change (game ending) to show UI element
       // This only runs once per game end due to prevStatusRef check
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowVictoryDialog(true)
     }
 
@@ -175,10 +172,10 @@ export function OthelloGame() {
   const handlePlayAgain = handleNewGame
 
   const handleCellClick = useCallback((row: number, col: number) => {
-    if (gameState.currentPlayer === 1 && gameState.status === 'playing' && !isAnimating) {
+    if (gameState.currentPlayer === 1 && gameState.status === 'playing') {
       handlePlayerMove(row, col)
     }
-  }, [gameState.currentPlayer, gameState.status, isAnimating, handlePlayerMove])
+  }, [gameState.currentPlayer, gameState.status, handlePlayerMove])
 
   const handleShowTutorial = useCallback(() => {
     setShowTutorial(true)
@@ -221,7 +218,7 @@ export function OthelloGame() {
   }, [handleNewGame, toggleMute, canUndo, undoMove])
 
   const opponent = character.name
-  // A pass: the same player moved twice in a row, so the other side had no legal move
+  // A pass: the same side moved twice in a row, so the other side had no legal move
   const lastMoveOwner = gameState.lastMove?.player
   const passed =
     gameState.status === 'playing' &&
@@ -236,10 +233,10 @@ export function OthelloGame() {
         ? 'Draw'
         : gameState.currentPlayer === 1
           ? passed
-            ? `${opponent} passes, go again`
+            ? `${opponent} has no move: your turn again`
             : 'Your turn'
           : passed
-            ? 'You pass'
+            ? `You have no move: ${opponent} plays again`
             : `${opponent} is thinking`
   const turnActive =
     gameState.status !== 'playing' ? 'over' : gameState.currentPlayer === 1 ? 'you' : 'opponent'
@@ -295,26 +292,26 @@ export function OthelloGame() {
         <div className="arcade-score">
           <div>
             <strong className="flex items-center gap-2">
-              <span
-                className="inline-block h-4 w-4 rounded-full bg-black ring-1 ring-white/30"
-                aria-hidden="true"
-              />
+              <span className="othello-chip" data-side="dark" aria-hidden="true" />
               {gameState.blackCount}
             </strong>
             You
           </div>
-          <div className="arcade-turn" data-active={turnActive}>
+          <div
+            className="arcade-turn max-w-[11rem] text-center leading-snug whitespace-normal sm:max-w-none"
+            data-active={passed && gameState.currentPlayer === 2 ? 'you' : turnActive}
+          >
             {turnText}
           </div>
-          <div>
-            <strong className="flex items-center justify-end gap-2">
-              {gameState.whiteCount}
-              <span
-                className="inline-block h-4 w-4 rounded-full bg-white ring-1 ring-white/30"
-                aria-hidden="true"
-              />
-            </strong>
-            {opponent}
+          <div className="arcade-player">
+            <img className="arcade-avatar" data-character={character.id} src={character.avatar} alt="" />
+            <div>
+              <strong className="flex items-center justify-end gap-2">
+                {gameState.whiteCount}
+                <span className="othello-chip" data-side="light" aria-hidden="true" />
+              </strong>
+              {opponent}
+            </div>
           </div>
         </div>
 
@@ -323,9 +320,10 @@ export function OthelloGame() {
             board={gameState.board}
             validMoves={gameState.validMoves}
             lastMove={gameState.lastMove}
-            lastFlippedDiscs={lastFlippedDiscs}
+            flipEvent={flipEvent}
+            currentPlayer={gameState.currentPlayer}
             onCellClick={handleCellClick}
-            disabled={isAnimating || gameState.status !== 'playing'}
+            disabled={gameState.status !== 'playing' || gameState.currentPlayer !== 1}
             gameStatus={gameState.status}
             winner={gameState.winner}
             hint={hint}
@@ -340,7 +338,7 @@ export function OthelloGame() {
           canUndo={canUndo}
           onHint={showHint}
           canHint={canHint}
-          disabled={isAnimating}
+          playing={gameState.status === 'playing'}
         />
         <p className="sr-only" aria-live="polite">
           {hint ? `Hint: ${'abcdefgh'[hint.col]}${hint.row + 1}` : ''}
@@ -351,11 +349,10 @@ export function OthelloGame() {
       <div role="status" aria-live="polite" className="sr-only">
         {gameState.status === 'playing' &&
           gameState.currentPlayer === 1 &&
-          !isAnimating &&
-          'Your turn'}
+          turnText}
         {gameState.status === 'playing' &&
           gameState.currentPlayer === 2 &&
-          `${character.name} is thinking`}
+          turnText}
         {gameState.status === 'won' &&
           gameState.winner === 1 &&
           `You won! Black ${gameState.blackCount}, White ${gameState.whiteCount}`}

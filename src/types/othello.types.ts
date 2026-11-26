@@ -20,12 +20,9 @@ export const AI_CONFIG = {
 
 // Animation Timing Constants (in milliseconds)
 export const ANIMATION_TIMING = {
-  AI_MOVE_DELAY: 700,        // Shortest time from the opponent's turn starting to its answer
-  FLIP_ANIMATION_DELAY: 150, // Delay before state update to show flip animation
-  SOUND_FLIP_DELAY: 200,     // Delay before playing flip sound after disc placement
-  CHAIN_FLIP_INTERVAL: 80,   // Delay between each disc flip in chain animation
-  PLACE_ANIMATION: 400,      // Duration of disc placement animation
-  CAPTURE_CELEBRATION: 600,  // Duration of capture celebration effect
+  AI_MOVE_DELAY: 700,   // Shortest time from the opponent's turn starting to its answer
+  PASS_NOTICE: 1800,    // Shortest reply when the player had to pass, so the notice can be read
+  SOUND_FLIP_DELAY: 60, // The flip sound follows the placing sound
 } as const
 
 // Board state (8x8 grid)

@@ -39,13 +39,13 @@ function MiniBoard({
 }) {
   const getCellContent = (cell: 0 | 1 | 2 | 'dot' | null) => {
     if (cell === 1) {
-      return <div className="h-full w-full rounded-full bg-gradient-to-br from-gray-800 to-black shadow-md" />
+      return <span className="othello-chip" data-side="dark" />
     }
     if (cell === 2) {
-      return <div className="h-full w-full rounded-full bg-gradient-to-br from-white to-gray-100 shadow-md ring-1 ring-gray-300" />
+      return <span className="othello-chip" data-side="light" />
     }
     if (cell === 'dot') {
-      return <div className="h-2 w-2 rounded-full bg-primary/70" />
+      return <div className="h-2 w-2 rounded-full bg-black/40" />
     }
     return null
   }
@@ -55,15 +55,15 @@ function MiniBoard({
   }
 
   return (
-    <div className="inline-block rounded-md bg-[#5b4333] p-1">
-      <div className="grid grid-cols-4 gap-px bg-[#0f3d28]">
+    <div className="othello-mini">
+      <div className="othello-mini-grid">
         {cells.map((rowCells, row) =>
           rowCells.map((cell, col) => {
             const highlight = isHighlighted(row, col)
             return (
               <div
                 key={`${row}-${col}`}
-                className={`flex h-8 w-8 items-center justify-center bg-[#1d6040] ${
+                className={`othello-mini-cell ${
                   highlight ? 'ring-2 ring-inset ring-primary' : ''
                 }`}
               >
@@ -86,12 +86,12 @@ function getSteps(opponent: string): TutorialStep[] {
     image: (
       <div className="flex items-center justify-center gap-6 py-4">
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 rounded-full bg-gradient-to-br from-gray-800 to-black shadow-lg" />
+          <span className="othello-chip mx-auto block h-12! w-12!" data-side="dark" />
           <div className="mt-2 text-sm font-semibold ">You (Black)</div>
         </div>
         <div className="text-muted-foreground">vs</div>
         <div className="text-center">
-          <div className="mx-auto h-12 w-12 rounded-full bg-gradient-to-br from-white to-gray-100 shadow-lg ring-1 ring-gray-300" />
+          <span className="othello-chip mx-auto block h-12! w-12!" data-side="light" />
           <div className="mt-2 text-sm font-semibold">{opponent} (White)</div>
         </div>
       </div>
@@ -188,8 +188,8 @@ function getSteps(opponent: string): TutorialStep[] {
     tip: 'Avoid placing discs next to empty corners - you might give your opponent the corner!',
     image: (
       <div className="flex justify-center py-4">
-        <div className="inline-block rounded-md bg-[#5b4333] p-1">
-          <div className="grid grid-cols-4 gap-px bg-[#0f3d28]">
+        <div className="othello-mini">
+          <div className="othello-mini-grid">
             {[
               [1, null, null, 2],
               [null, null, null, null],
@@ -201,15 +201,15 @@ function getSteps(opponent: string): TutorialStep[] {
                 return (
                   <div
                     key={`${rowIdx}-${colIdx}`}
-                    className={`flex h-8 w-8 items-center justify-center bg-[#1d6040] ${
+                    className={`othello-mini-cell ${
                       isCorner ? 'ring-2 ring-inset ring-primary' : ''
                     }`}
                   >
                     {cell === 1 && (
-                      <div className="h-full w-full rounded-full bg-gradient-to-br from-gray-800 to-black shadow-md" />
+                      <span className="othello-chip" data-side="dark" />
                     )}
                     {cell === 2 && (
-                      <div className="h-full w-full rounded-full bg-gradient-to-br from-white to-gray-100 shadow-md ring-1 ring-gray-300" />
+                      <span className="othello-chip" data-side="light" />
                     )}
                   </div>
                 )

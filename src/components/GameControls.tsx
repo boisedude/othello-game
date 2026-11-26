@@ -1,19 +1,22 @@
 /**
  * Game Controls Component
- * One primary action, the rest quiet
+ * One row: New game (the only primary button), Undo, Hint, and a More menu
+ * with everything else.
  */
 
 import { Button } from './ui/button'
+import { MoreMenu } from '@shared/MoreMenu'
 
 interface GameControlsProps {
   onNewGame: () => void
   onShowLeaderboard: () => void
-  onShowHelp?: () => void
-  onUndo?: () => void
+  onShowHelp: () => void
+  onUndo: () => void
   canUndo?: boolean
-  onHint?: () => void
+  onHint: () => void
   canHint?: boolean
-  disabled?: boolean
+  /** A game is in progress (Undo and Hint only make sense then) */
+  playing?: boolean
 }
 
 export function GameControls({
@@ -24,41 +27,38 @@ export function GameControls({
   canUndo = false,
   onHint,
   canHint = false,
-  disabled = false,
+  playing = true,
 }: GameControlsProps) {
   return (
     <div className="arcade-controls">
-      <Button onClick={onNewGame} disabled={disabled} className="h-11">
+      <Button onClick={onNewGame} className="h-11 px-3.5 sm:px-5">
         New game
       </Button>
 
-      {onUndo && (
-        <Button onClick={onUndo} disabled={disabled || !canUndo} variant="outline" className="h-11">
+      {playing && (
+        <Button onClick={onUndo} disabled={!canUndo} variant="outline" className="h-11 px-3.5 sm:px-5" title="Undo (U)">
           Undo
         </Button>
       )}
 
-      {onHint && (
+      {playing && (
         <Button
           onClick={onHint}
-          disabled={disabled || !canHint}
+          disabled={!canHint}
           variant="outline"
-          className="h-11"
-          aria-label="Hint: show Bentley's best move for you"
+          className="h-11 px-3.5 sm:px-5"
+          title="Show a suggested move"
         >
           Hint
         </Button>
       )}
 
-      <Button onClick={onShowLeaderboard} disabled={disabled} variant="outline" className="h-11">
-        Stats
-      </Button>
-
-      {onShowHelp && (
-        <Button onClick={onShowHelp} disabled={disabled} variant="outline" className="h-11">
-          How to play
-        </Button>
-      )}
+      <MoreMenu
+        items={[
+          { label: 'How to play', onSelect: onShowHelp },
+          { label: 'Stats', onSelect: onShowLeaderboard },
+        ]}
+      />
     </div>
   )
 }

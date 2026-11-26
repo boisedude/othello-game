@@ -16,13 +16,13 @@ A classic Othello (Reversi) strategy game featuring AI opponents with personalit
   - **Coop** (Medium): looks 3 moves ahead with a positional evaluation
   - **Bentley** (Hard): searches about 9 to 11 moves ahead in the middlegame and plays the last 14 moves perfectly
 - **Hint** - shows the move Bentley would play for you
-- **Smooth disc-flipping animations** - Beautiful 3D rotation effects
+- **Disc flips** - each disc turns over in 3D, the line turning outward from the disc you placed
 - **Leaderboard system** - Track wins, losses, win streaks, largest margins, and perfect games
 - **Sound effects** - Web Audio API for disc placement, flipping, and victory sounds
 - **Victory dialogs** - Rotating personality messages based on difficulty and outcome
 - **Local persistence** - Stats and game state saved in browser localStorage
 - **Keyboard controls** - Full keyboard support (N = New Game, L = Leaderboard, M = Mute)
-- **Responsive design** - Beautiful emerald green board optimized for desktop and tablet
+- **Responsive board** - green cloth in a walnut frame that fills the screen from a phone to a laptop
 
 ## Technology Stack
 
