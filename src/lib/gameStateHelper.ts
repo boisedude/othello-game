@@ -3,7 +3,7 @@
  * Creates and manages initial game state
  */
 
-import type { GameState, GameMode, Difficulty } from '@/types/othello.types'
+import type { GameState, GameMode, Difficulty, Player } from '@/types/othello.types'
 import { createInitialBoard, getValidMoves, countDiscs } from './othelloRules'
 
 /**
@@ -11,14 +11,15 @@ import { createInitialBoard, getValidMoves, countDiscs } from './othelloRules'
  */
 export function createInitialGameState(
   mode: GameMode = 'pvc',
-  difficulty: Difficulty = 'medium'
+  difficulty: Difficulty = 'medium',
+  starter: Player = 1
 ): GameState {
   const board = createInitialBoard()
   const { black, white } = countDiscs(board)
 
   return {
     board,
-    currentPlayer: 1, // Black (Player) always starts
+    currentPlayer: starter,
     status: 'playing',
     winner: null,
     mode,
@@ -26,7 +27,7 @@ export function createInitialGameState(
     moveHistory: [],
     blackCount: black,
     whiteCount: white,
-    validMoves: getValidMoves(board, 1),
+    validMoves: getValidMoves(board, starter),
     undoHistory: [], // Empty undo history for new game
   }
 }

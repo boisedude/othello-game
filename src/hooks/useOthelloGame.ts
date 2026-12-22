@@ -4,11 +4,12 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import type { GameState, Difficulty, GameMode, UndoState } from '@/types/othello.types'
+import type { GameState, Difficulty, GameMode, Move, UndoState } from '@/types/othello.types'
 import { ANIMATION_TIMING } from '@/types/othello.types'
 import { createInitialGameState } from '@/lib/gameStateHelper'
 import { makeMove, isValidMove } from '@/lib/othelloRules'
 import { requestAIMove, requestHint } from '@/lib/aiClient'
+import { clearSavedMoves, nextStarter, resumeSavedMoves, syncSavedMoves, type SavedMoves } from '@shared/savedGame'
 
 /** A suggested move for the human, tied to the board it was computed for. */
 export interface Hint {
@@ -54,10 +55,26 @@ function createUndoState(state: GameState): UndoState {
   }
 }
 
+/** Rebuilds an unfinished game from its moves; the rules work out any passes */
+function replay(difficulty: Difficulty, { starter, moves }: SavedMoves<Move>): GameState {
+  return moves.reduce((state, { row, col }) => {
+    if (!isValidMove(state.board, row, col, state.currentPlayer)) throw new Error('Illegal move in saved game')
+    return playMove(state, row, col)
+  }, createInitialGameState('pvc', difficulty, starter))
+}
+
 export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
-  const [gameState, setGameState] = useState<GameState>(() =>
-    createInitialGameState('pvc', initialDifficulty)
+  const [gameState, setGameState] = useState<GameState>(
+    () =>
+      resumeSavedMoves<Move, GameState>('othello', initialDifficulty, saved => replay(initialDifficulty, saved)) ??
+      createInitialGameState('pvc', initialDifficulty)
   )
+
+  // Keep an unfinished game so a reload does not lose it
+  useEffect(() => {
+    syncSavedMoves('othello', gameState)
+  }, [gameState])
+
   // The position changes at once; the board plays the flip on the new position
   const [flipEvent, setFlipEvent] = useState<FlipEvent | null>(null)
   const flipIdRef = useRef(0)
@@ -205,9 +222,10 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
       clearHint()
 
       const newDifficulty = difficulty ?? gameState.difficulty
-      setGameState(createInitialGameState(mode, newDifficulty))
+      clearSavedMoves('othello', gameState.difficulty)
+      setGameState(createInitialGameState(mode, newDifficulty, nextStarter({ ...gameState, mode }, newDifficulty)))
     },
-    [gameState.difficulty, clearHint]
+    [gameState, clearHint]
   )
 
   /**
@@ -323,8 +341,10 @@ export function useOthelloGame(initialDifficulty: Difficulty = 'medium') {
    */
   const canUndo =
     gameState.status === 'playing' &&
-    gameState.undoHistory.length > 0 &&
-    (gameState.mode === 'pvp' || gameState.currentPlayer === 1)
+    (gameState.mode === 'pvp'
+      ? gameState.undoHistory.length > 0
+      : // The opponent's opening move alone is nothing to take back
+        gameState.currentPlayer === 1 && gameState.undoHistory.some(before => before.currentPlayer === 1))
 
   const canHint =
     gameState.mode === 'pvc' &&

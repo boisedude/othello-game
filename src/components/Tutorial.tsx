@@ -99,7 +99,7 @@ function getSteps(opponent: string): TutorialStep[] {
   {
     title: 'The starting position',
     description:
-      'The game begins with 4 discs in the center: 2 black and 2 white, placed diagonally. Black always moves first.',
+      'The game begins with 4 discs in the center: 2 black and 2 white, placed diagonally. You play black. You start the first game; after that you take turns to start.',
     tip: 'The 8x8 board starts nearly empty, giving you room to plan.',
     image: (
       <div className="flex justify-center py-4">
