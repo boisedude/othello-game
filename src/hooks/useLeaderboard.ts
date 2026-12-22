@@ -38,9 +38,7 @@ function isValidLeaderboard(data: unknown): data is LeaderboardEntry {
     typeof entry.perfectGames === 'number' &&
     entry.perfectGames >= 0 &&
     typeof entry.totalGames === 'number' &&
-    entry.totalGames >= 0 &&
-    typeof entry.totalDiscsFlipped === 'number' &&
-    entry.totalDiscsFlipped >= 0
+    entry.totalGames >= 0
   )
 }
 
@@ -77,7 +75,6 @@ function getInitialLeaderboard(): LeaderboardEntry {
     largestMargin: 0,
     perfectGames: 0,
     totalGames: 0,
-    totalDiscsFlipped: 0,
   }
 }
 
@@ -92,7 +89,7 @@ export function useLeaderboard() {
     }
   }, [stats])
 
-  const recordWin = useCallback((margin: number, discsFlipped: number, isPerfect: boolean) => {
+  const recordWin = useCallback((margin: number, isPerfect: boolean) => {
     setStats(prev => {
       const newWinStreak = prev.winStreak + 1
       const newLongestStreak = Math.max(newWinStreak, prev.longestWinStreak)
@@ -107,28 +104,25 @@ export function useLeaderboard() {
         largestMargin: newLargestMargin,
         perfectGames: newPerfectGames,
         totalGames: prev.totalGames + 1,
-        totalDiscsFlipped: prev.totalDiscsFlipped + discsFlipped,
       }
     })
   }, [])
 
-  const recordLoss = useCallback((discsFlipped: number) => {
+  const recordLoss = useCallback(() => {
     setStats(prev => ({
       ...prev,
       losses: prev.losses + 1,
       winStreak: 0,
       totalGames: prev.totalGames + 1,
-      totalDiscsFlipped: prev.totalDiscsFlipped + discsFlipped,
     }))
   }, [])
 
-  const recordDraw = useCallback((discsFlipped: number) => {
+  const recordDraw = useCallback(() => {
     setStats(prev => ({
       ...prev,
       draws: prev.draws + 1,
       winStreak: 0,
       totalGames: prev.totalGames + 1,
-      totalDiscsFlipped: prev.totalDiscsFlipped + discsFlipped,
     }))
   }, [])
 
@@ -150,7 +144,6 @@ export function useLeaderboard() {
       largestMargin: 0,
       perfectGames: 0,
       totalGames: 0,
-      totalDiscsFlipped: 0,
     })
   }, [stats.playerName])
 

@@ -95,7 +95,6 @@ export function LeaderboardDialog({
             value={stats.largestMargin > 0 ? `${stats.largestMargin} discs` : 'None yet'}
           />
           <StatRow label="Perfect games" value={stats.perfectGames} />
-          <StatRow label="Discs flipped" value={stats.totalDiscsFlipped.toLocaleString()} />
         </dl>
 
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">

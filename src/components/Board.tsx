@@ -84,9 +84,9 @@ export function Board({
         ))}
       </div>
 
-      <div role="grid" aria-label="Othello board" className="othello-cloth">
+      <div role="group" aria-label="Othello board" className="othello-cloth">
         {board.map((row, rowIndex) => (
-          <div key={rowIndex} role="row" className="contents">
+          <div key={rowIndex} className="contents">
             {row.map((cell, colIndex) => {
               const k = key(rowIndex, colIndex)
               const flipDelay = flipDelays.get(k)

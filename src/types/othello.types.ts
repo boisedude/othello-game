@@ -22,6 +22,7 @@ export const AI_CONFIG = {
 export const ANIMATION_TIMING = {
   AI_MOVE_DELAY: 700,   // Shortest time from the opponent's turn starting to its answer
   PASS_NOTICE: 1800,    // Shortest reply when the player had to pass, so the notice can be read
+  RESULT_DELAY: 900,    // The result dialog waits for the last discs to turn over
   SOUND_FLIP_DELAY: 60, // The flip sound follows the placing sound
 } as const
 
@@ -97,7 +98,6 @@ export interface LeaderboardEntry {
   largestMargin: number // Biggest disc count difference
   perfectGames: number // Games where opponent had 0 discs
   totalGames: number
-  totalDiscsFlipped: number
 }
 
 // Achievement

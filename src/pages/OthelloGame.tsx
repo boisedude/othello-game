@@ -19,7 +19,6 @@ import { useOthelloGame } from '@/hooks/useOthelloGame'
 import { useLeaderboard } from '@/hooks/useLeaderboard'
 import { useGameAudio } from '@/hooks/useGameAudio'
 import { useCharacterSelection } from '@/hooks/useCharacterSelection'
-import { useBentleyStats } from '@/hooks/useBentleyStats'
 import { getInitialDifficulty, hasCharacterParam } from '@/lib/characterParam'
 import { STORAGE_KEYS } from '@/lib/storageKeys'
 
@@ -38,7 +37,6 @@ export function OthelloGame() {
   } = useOthelloGame(getInitialDifficulty())
 
   const { character, changeCharacter } = useCharacterSelection(gameState.difficulty)
-  const { recordBentleyWin: recordLocalBentleyWin, recordBentleyLoss: recordLocalBentleyLoss, recordBentleyDraw } = useBentleyStats()
   const { stats, recordWin, recordLoss, recordDraw, updatePlayerName, resetStats } = useLeaderboard()
   const { isMuted, toggleMute, playDiscPlace, playDiscFlip, playVictory, playDefeat, playDraw } =
     useGameAudio()
@@ -75,59 +73,32 @@ export function OthelloGame() {
   useEffect(() => {
     // Detect game ending
     if (prevStatusRef.current === 'playing' && gameState.status !== 'playing') {
-      // Count total discs flipped (from move history)
-      const totalFlips = gameState.moveHistory.length
-
       // Calculate margin for wins
       const margin = Math.abs(gameState.blackCount - gameState.whiteCount)
 
       // Check if perfect game (opponent has 0 discs)
-      const isPerfect =
-        (gameState.winner === 1 && gameState.whiteCount === 0) ||
-        (gameState.winner === 2 && gameState.blackCount === 0)
+      const isPerfect = gameState.winner === 1 && gameState.whiteCount === 0
 
       if (gameState.status === 'won') {
         if (gameState.winner === 1) {
           // Player wins
           playVictory()
-          recordWin(margin, totalFlips, isPerfect)
-
-          // Track Bentley stats if playing on hard
-          if (gameState.difficulty === 'hard') {
-            recordLocalBentleyWin(margin, totalFlips, isPerfect) // Local stats
-          }
+          recordWin(margin, isPerfect)
         } else if (gameState.winner === 2) {
           // AI wins
           playDefeat()
-          recordLoss(totalFlips)
-
-          // Track Bentley stats if playing on hard
-          if (gameState.difficulty === 'hard') {
-            recordLocalBentleyLoss(margin, totalFlips) // Local stats
-          }
+          recordLoss()
         }
       } else if (gameState.status === 'draw') {
         playDraw()
-        recordDraw(totalFlips)
-
-        // Track Bentley stats if playing on hard
-        if (gameState.difficulty === 'hard') {
-          recordBentleyDraw(totalFlips)
-        }
+        recordDraw()
       }
-
-      // Show victory dialog - This setState is intentional and safe:
-      // We're responding to external state change (game ending) to show UI element
-      // This only runs once per game end due to prevStatusRef check
-      setShowVictoryDialog(true)
     }
 
     prevStatusRef.current = gameState.status
   }, [
     gameState.status,
-    gameState.difficulty,
     gameState.winner,
-    gameState.moveHistory.length,
     gameState.blackCount,
     gameState.whiteCount,
     playVictory,
@@ -136,16 +107,20 @@ export function OthelloGame() {
     recordWin,
     recordLoss,
     recordDraw,
-    recordLocalBentleyWin,
-    recordLocalBentleyLoss,
-    recordBentleyDraw,
-    gameState.mode,
-    setShowVictoryDialog,
   ])
+
+  // The result waits until the last discs have turned over. Starting a new game
+  // in that moment cancels it.
+  useEffect(() => {
+    if (gameState.status === 'playing') return
+    const timer = setTimeout(() => setShowVictoryDialog(true), ANIMATION_TIMING.RESULT_DELAY)
+    return () => clearTimeout(timer)
+  }, [gameState.status])
 
   // Changing opponent always starts a fresh game; with a game in progress the player
   // confirms first, so the opponent can never change under a running game.
   const [pendingDifficulty, setPendingDifficulty] = useState<Difficulty | null>(null)
+  const [confirmingNewGame, setConfirmingNewGame] = useState(false)
   const applyDifficulty = (difficulty: Difficulty) => {
     setShowVictoryDialog(false)
     changeDifficulty(difficulty)
@@ -181,20 +156,23 @@ export function OthelloGame() {
     setShowTutorial(true)
   }, [])
 
-  // Tutorial completion is handled by the Tutorial component (stores in localStorage)
-  const handleTutorialComplete = useCallback(() => {
-    // No-op - the Tutorial component handles localStorage
-  }, [])
+  const gameInProgress = gameState.status === 'playing' && gameState.moveHistory.length > 0
+  const dialogOpen =
+    showVictoryDialog || showLeaderboard || showTutorial || confirmingNewGame || pendingDifficulty !== null
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
       // Ignore if typing in an input
       if ((e.target as HTMLElement).tagName === 'INPUT') return
+      // Leave browser shortcuts such as Ctrl+L alone, and open dialogs too
+      if (dialogOpen || e.ctrlKey || e.metaKey || e.altKey) return
 
       switch (e.key.toLowerCase()) {
         case 'n':
-          handleNewGame()
+          // A stray key must not throw a game away
+          if (gameInProgress) setConfirmingNewGame(true)
+          else handleNewGame()
           break
         case 'l':
           setShowLeaderboard(true)
@@ -203,6 +181,9 @@ export function OthelloGame() {
           toggleMute()
           break
         case 'h':
+          if (canHint) showHint()
+          break
+        case '?':
           setShowTutorial(true)
           break
         case 'u':
@@ -215,7 +196,7 @@ export function OthelloGame() {
 
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [handleNewGame, toggleMute, canUndo, undoMove])
+  }, [dialogOpen, gameInProgress, handleNewGame, toggleMute, canUndo, undoMove, canHint, showHint])
 
   const opponent = character.name
   // A pass: the same side moved twice in a row, so the other side had no legal move
@@ -373,6 +354,16 @@ export function OthelloGame() {
         onCancel={() => setPendingDifficulty(null)}
       />
 
+      <ConfirmSwitchDialog
+        open={confirmingNewGame}
+        title="Start a new game?"
+        onConfirm={() => {
+          setConfirmingNewGame(false)
+          handleNewGame()
+        }}
+        onCancel={() => setConfirmingNewGame(false)}
+      />
+
       {/* Victory Dialog */}
       <VictoryDialog
         open={showVictoryDialog}
@@ -399,7 +390,6 @@ export function OthelloGame() {
         open={showTutorial}
         opponentName={opponent}
         onClose={() => setShowTutorial(false)}
-        onComplete={handleTutorialComplete}
       />
     </div>
   )

@@ -70,7 +70,9 @@ export const Cell = memo(function Cell({
       onClick={() => playable && onClick(row, col)}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={onHoverEnd}
-      disabled={!playable}
+      // Not the disabled attribute: that would drop keyboard focus after every move
+      aria-disabled={!playable}
+      tabIndex={playable ? 0 : -1}
       className={cn('othello-cell', playable && 'othello-cell-playable')}
       aria-label={`${name}, ${contents}${isValidMove ? ', legal move' : ''}${isLastMove ? ', last move' : ''}${isHint ? ', hint' : ''}`}
     >

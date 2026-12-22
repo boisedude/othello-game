@@ -19,7 +19,6 @@ interface TutorialProps {
   open: boolean
   opponentName: string
   onClose: () => void
-  onComplete: () => void
 }
 
 interface TutorialStep {
@@ -126,7 +125,7 @@ function getSteps(opponent: string): TutorialStep[] {
           <div className="mb-2 text-sm text-muted-foreground">Before</div>
           <MiniBoard
             cells={[
-              [null, null, 'dot', null],
+              [null, 'dot', null, null],
               [null, 2, 1, null],
               [null, 1, 2, null],
               [null, null, null, null],
@@ -138,9 +137,9 @@ function getSteps(opponent: string): TutorialStep[] {
           <div className="mb-2 text-sm text-muted-foreground">After</div>
           <MiniBoard
             cells={[
-              [null, null, 1, null],
-              [null, 2, 1, null],
+              [null, 1, null, null],
               [null, 1, 1, null],
+              [null, 1, 2, null],
               [null, null, null, null],
             ]}
           />
@@ -172,10 +171,10 @@ function getSteps(opponent: string): TutorialStep[] {
       <div className="flex justify-center py-4">
         <MiniBoard
           cells={[
-            ['dot', null, null, 'dot'],
-            [null, 2, 1, null],
-            [null, 1, 2, null],
-            ['dot', null, null, 'dot'],
+            [null, 'dot', null, null],
+            ['dot', 2, 1, null],
+            [null, 1, 2, 'dot'],
+            [null, null, 'dot', null],
           ]}
         />
       </div>
@@ -239,15 +238,14 @@ function getSteps(opponent: string): TutorialStep[] {
     title: 'Ready to play',
     description:
       "You now know the basics of Othello! Remember: capture corners, think ahead, and don't just count discs - control the board. Good luck.",
-    tip: 'Shortcuts: N new game, U undo, L stats, H this guide, M sound. Click "How to play" any time to see this again.',
+    tip: 'Shortcuts: N new game, U undo, L stats, H hint, M sound, ? this guide. Click "How to play" any time to see this again.',
   },
   ]
 }
 
-export function Tutorial({ open, opponentName, onClose, onComplete }: TutorialProps) {
+export function Tutorial({ open, opponentName, onClose }: TutorialProps) {
   const tutorialSteps = useMemo(() => getSteps(opponentName), [opponentName])
   const [currentStep, setCurrentStep] = useState(0)
-  const [dontShowAgain, setDontShowAgain] = useState(false)
 
   const step = tutorialSteps[currentStep]
   const isLastStep = currentStep === tutorialSteps.length - 1
@@ -261,35 +259,22 @@ export function Tutorial({ open, opponentName, onClose, onComplete }: TutorialPr
       // storage unavailable
     }
     setCurrentStep(0)
-    setDontShowAgain(false)
     onClose()
   }, [onClose])
 
   const handleNext = useCallback(() => {
     if (isLastStep) {
-      if (dontShowAgain) {
-        localStorage.setItem(STORAGE_KEYS.TUTORIAL_COMPLETED, 'true')
-      }
-      onComplete()
       handleClose()
     } else {
       setCurrentStep(prev => prev + 1)
     }
-  }, [isLastStep, dontShowAgain, onComplete, handleClose])
+  }, [isLastStep, handleClose])
 
   const handleBack = useCallback(() => {
     if (currentStep > 0) {
       setCurrentStep(prev => prev - 1)
     }
   }, [currentStep])
-
-  const handleSkip = useCallback(() => {
-    if (dontShowAgain) {
-      localStorage.setItem(STORAGE_KEYS.TUTORIAL_COMPLETED, 'true')
-    }
-    onComplete()
-    handleClose()
-  }, [dontShowAgain, onComplete, handleClose])
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -332,28 +317,10 @@ export function Tutorial({ open, opponentName, onClose, onComplete }: TutorialPr
               </button>
             ))}
           </div>
-
-          {isLastStep && (
-            <div className="flex items-center justify-center gap-2">
-              <input
-                type="checkbox"
-                id="dontShowAgain"
-                checked={dontShowAgain}
-                onChange={(e) => setDontShowAgain(e.target.checked)}
-                className="h-4 w-4 accent-[hsl(var(--primary))]"
-              />
-              <label
-                htmlFor="dontShowAgain"
-                className="flex min-h-11 items-center text-sm text-muted-foreground"
-              >
-                Don't show this again
-              </label>
-            </div>
-          )}
         </div>
 
         <DialogFooter className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:space-x-0">
-          <Button variant="ghost" onClick={handleSkip} className="h-11 sm:w-auto">
+          <Button variant="ghost" onClick={handleClose} className="h-11 sm:w-auto">
             Skip
           </Button>
           <div className="flex gap-2">
